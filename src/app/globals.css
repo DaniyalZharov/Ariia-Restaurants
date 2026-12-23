@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-noto-sans);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* Scoped to CategoryNav's horizontal category scroller only — keeps
+   overflow-x-auto (touch/trackpad/manual drag scrolling all still work)
+   while replacing the native OS scrollbar's default heavy rendering with a
+   slim, tenant-colored one. Colors reference tenant CSS custom properties
+   (never a hardcoded gray/white/black), which resolve correctly here via
+   ordinary inheritance regardless of stylesheet load order. */
+.menu-category-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.menu-category-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+.menu-category-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.menu-category-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 9999px;
+}
+
+.menu-category-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Shared modal backdrop for both native dialogs — DishSheet and CartSheet.
+   ::backdrop does NOT participate in normal CSS custom-property
+   inheritance the way a real descendant element does, so this deliberately
+   does not reference tenant vars — it's generic, restrained modal chrome
+   (a dimmer), not tenant branding, same idea as any other app's modal
+   scrim. Kept here rather than as a Tailwind utility since ::backdrop
+   isn't reachable through arbitrary-value classes. One rule with both
+   selectors, so the two dialogs can never drift to different dimmers. */
+.dish-sheet::backdrop,
+.cart-sheet::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* Dialog enter/exit motion, shared by DishSheet (Step 11E.1) and CartSheet
+   (Step 11E.2). Both sheets have identical geometry — bottom-aligned at
+   max-h-85dvh on mobile, centred at md+ — so one set of rules serves both
+   and they can never drift to different feels.
+
+   The transition-property list is `translate, scale, opacity` and must NEVER
+   grow to include `transform` or become `all`. That is not a style
+   preference: CartSheet's drag writes `transform` on every pointermove, so a
+   transition covering it would turn each move into a multi-hundred-ms
+   animation and make the gesture feel broken. Individual transform
+   properties compose with
+   `transform` (translate × rotate × scale × transform), which is exactly why
+   the two systems can share an element without sharing a property.
+
+   Resting values are declared explicitly rather than left as initial values,
+   so the interpolation endpoints are unambiguous in both directions. Only
+   compositor-friendly properties are animated — no height, top, filter or
+   box-shadow — and no `will-change` is set, since a 200ms transition on one
+   element does not need a permanently promoted layer. */
+.dish-sheet,
+.cart-sheet {
+  translate: 0 0;
+  scale: 1;
+  opacity: 1;
+  transition-property: translate, scale, opacity;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ENTRY STARTING STATE — deliberately NOT the same state the sheet exits to.
+   A single bidirectional "away" state was tried first and failed physical
+   iPhone testing: 72px is the right distance to ENTER from (the movement,
+   not a fade, is what communicates arrival), but as an exit destination it
+   left roughly 85% of a bottom-aligned sheet still on screen when
+   dialog.close() fired, so closing read as two phases — travel a little,
+   then vanish. Entry and exit now have separate destinations.
+   An explicit px value here so the entry distance does not scale with
+   content height. */
+.dish-sheet.dialog-motion-enter-start,
+.cart-sheet.dialog-motion-enter-start {
+  translate: 0 72px;
+  opacity: 0.96;
+}
+
+/* EXIT DESTINATION — mobile: one full sheet-height downward.
+   `translate` percentages resolve against the element's own box, so 100% is
+   exactly the sheet's own height however tall its content made it, with no
+   hardcoded value and no JS measurement. Because the mobile dialog is
+   bottom-aligned, that puts it completely below the viewport edge, so by the
+   time the native close runs there is nothing left to disappear.
+   Opacity deliberately stays 1: fading the sheet out before it finished
+   travelling would just recreate the same "gone before it arrived" feeling
+   in a different form. The scrim fades separately. */
+.dish-sheet.dialog-motion-exit,
+.cart-sheet.dialog-motion-exit {
+  translate: 0 100%;
+  opacity: 1;
+}
+
+/* Exit TIMING only — geometry lives in the exit state above, so the two can
+   be tuned independently, which is exactly what this value needed.
+   Tuned on a physical iPhone in three steps: an accelerating ease-in over
+   200ms concentrated the travel at the end and read as a few large steps;
+   the entry's decelerating curve fixed that; and once the exit started
+   covering a full sheet-height instead of 72px, 240ms over that much greater
+   distance was simply too fast — then 320ms was still a touch quick. 360ms
+   gives the full-height travel its final weight without changing the
+   accepted trajectory.
+   pointer-events is dropped so the leaving surface cannot be tapped — note
+   this does NOT stop a keyboard activation of a still-focused button, which
+   is why DishSheet guards its Add handler and CartSheet guards submitCart. */
+.dish-sheet.dialog-motion-closing,
+.cart-sheet.dialog-motion-closing {
+  transition-duration: 360ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  pointer-events: none;
+}
+
+/* CartSheet's mobile exit is 40ms slower than DishSheet's — the one place the
+   two sheets legitimately differ, and the only property that differs.
+   Found on a physical iPhone with Safari's bottom toolbar collapsed: the cart
+   is routinely the taller of the two sheets (a long line list plus a footer),
+   so the same 360ms covers more distance and reads as slightly rushed.
+   Geometry, easing, opacity and the backdrop are all deliberately inherited
+   from the shared rules above rather than restated, so the two sheets cannot
+   drift in anything except this number.
+   Scoped with the NEGATION of the md breakpoint, not a 767px max-width: it
+   reuses the same 768px constant, so there is no complementary magic number to
+   keep in sync, and the override structurally cannot reach the centred desktop
+   modal whose exit stays pinned at 150ms below. Range syntax (`width < 768px`)
+   is avoided on purpose — it would reintroduce a Safari 16.4 floor that
+   FINISH_PROPERTY was changed specifically to remove. */
+@media not all and (min-width: 768px) {
+  .cart-sheet.dialog-motion-closing {
+    transition-duration: 400ms;
+  }
+}
+
+/* The scrim snapping in and out was itself part of the abrupt feeling, so it
+   fades with the sheet. Only `opacity` is animated — the background value
+   stays exactly as declared in the shared rule above.
+   This works on the native ::backdrop (no custom overlay element) because the
+   dialog's close is already deferred until the sheet's own motion finishes,
+   so the backdrop is still in the top layer for the whole fade. CartSheet's
+   drag dismissal adds no classes, so that path keeps its instant scrim
+   removal — the sheet is already travelling off-screen under the guest's
+   own finger. */
+.dish-sheet::backdrop,
+.cart-sheet::backdrop {
+  opacity: 1;
+  transition-property: opacity;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Transparent in both directions — the scrim fades in from the entry state
+   and back out toward the exit state, so both selectors are needed now that
+   those states are distinct. */
+.dish-sheet.dialog-motion-enter-start::backdrop,
+.dish-sheet.dialog-motion-exit::backdrop,
+.cart-sheet.dialog-motion-enter-start::backdrop,
+.cart-sheet.dialog-motion-exit::backdrop {
+  opacity: 0;
+}
+
+/* Fades smoothly while the sheet travels, and must still finish INSIDE the
+   sheet's exit — the dialog closes the moment the sheet's own motion ends, so
+   anything longer is simply cut off. 290ms sits comfortably inside DishSheet's
+   360ms on mobile, and further inside CartSheet's 400ms; the md block below
+   keeps it at 150ms for desktop's shorter exit. */
+.dish-sheet.dialog-motion-closing::backdrop,
+.cart-sheet.dialog-motion-closing::backdrop {
+  transition-duration: 290ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* At md+ the dialog is a centred modal, so it must not slide up from the
+   bottom of the screen — it settles in place with a slight scale and lift.
+   The breakpoint lives entirely here; no JS reads the viewport. */
+@media (min-width: 768px) {
+  .dish-sheet,
+  .cart-sheet {
+    transition-duration: 200ms;
+  }
+
+  .dish-sheet.dialog-motion-enter-start,
+  .cart-sheet.dialog-motion-enter-start {
+    translate: 0 8px;
+    scale: 0.98;
+  }
+
+  /* A centred modal must NOT travel a full sheet-height off-screen — there is
+     no bottom edge for it to leave through, and that would be theatrical.
+     Desktop keeps the original subtle destination for its exit, which is why
+     entry and exit happen to coincide here even though they are now separate
+     states on mobile. */
+  .dish-sheet.dialog-motion-exit,
+  .cart-sheet.dialog-motion-exit {
+    translate: 0 8px;
+    scale: 0.98;
+    opacity: 0.96;
+  }
+
+  /* Desktop exit is deliberately NOT part of the mobile smoothness tuning —
+     the stepping was observed on iPhone only. Both the duration and the
+     original accelerating curve are pinned here so later changes to the
+     mobile base rules above cannot leak into the centred modal. */
+  .dish-sheet.dialog-motion-closing,
+  .cart-sheet.dialog-motion-closing {
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  /* Held at 150ms so the scrim still finishes within desktop's shorter sheet
+     exit instead of being truncated by the close. */
+  .dish-sheet.dialog-motion-closing::backdrop,
+  .cart-sheet.dialog-motion-closing::backdrop {
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+}

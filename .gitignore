@@ -1,0 +1,51 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Local configuration and credentials
+.env*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+.pgpass
+pgpass.conf
+
+# Local database exports. Keep versioned SQL migrations.
+*.sql
+!src/lib/orders/db/migrations/*.sql
+*.sql.gz
+*.dump
+*.backup
+*.sqlite*
+*.db
+pgdata/
+
+# Editor settings, local notes and diagnostics
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+*.log.*
+*.swp
+*.zip
+/AGENTS.md
+/CLAUDE.md
+/.claude/
+/.codex/

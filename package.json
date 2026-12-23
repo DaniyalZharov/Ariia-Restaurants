@@ -1,0 +1,37 @@
+{
+  "name": "ariia",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "node --import tsx --test src/lib/i18n/locales.test.ts src/lib/order/validate-order.test.ts src/lib/order/order-line-identity.test.ts src/lib/order/build-order-request.test.ts src/lib/order/build-price-review.test.ts src/lib/pos/mock-pos-provider.test.ts src/lib/ui/use-drag-to-dismiss.test.ts src/app/api/orders/route.test.ts src/lib/orders/order-fingerprint.test.ts src/lib/orders/in-memory-order-store.test.ts src/lib/orders/postgres-order-store.test.ts src/lib/order/idempotency-key.test.ts src/lib/order/pending-order.test.ts src/lib/order/run-order-submission.test.ts src/lib/auth/staff-access.test.ts src/lib/orders/staff-order-list.test.ts src/lib/auth/trusted-origin.test.ts src/lib/orders/handle-order-acknowledgement.test.ts src/lib/ui/inbox-refresh-policy.test.ts",
+    "test:db": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx --test src/lib/orders/postgres-order-store.integration.test.ts src/lib/auth/staff-auth.integration.test.ts",
+    "db:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx src/lib/orders/db/migrate-cli.ts",
+    "db:migrate:test": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx src/lib/orders/db/migrate-cli.ts --test",
+    "staff:create": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/create-staff-account.ts",
+    "staff:password": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/reset-staff-password.ts"
+  },
+  "dependencies": {
+    "better-auth": "1.7.12",
+    "next": "16.3.5",
+    "pg": "^8.23.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@better-auth/cli": "1.4.21",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.5",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}
